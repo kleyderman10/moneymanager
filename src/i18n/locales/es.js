@@ -897,6 +897,8 @@ export default {
   subscription: {
     subtitle: 'Consulta tu prueba, administra la suscripción y revisa los cobros.',
     savePercent: 'Ahorras 20% vs. mensual',
+    recommended: 'Recomendado',
+    monthlyEquivalent: 'Equivale a {price} al mes',
     trialPeriod: 'Periodo de prueba',
     daysRemaining: '{days} días restantes',
     endsOn: 'Finaliza el {date}. No se realizará ningún cobro durante la prueba.',

@@ -40,10 +40,18 @@
                         class="plan-option pa-3"
                         @click="toggle"
                       >
-                        <div class="text-caption text-medium-emphasis">{{ planLabel(plan) }}</div>
+                        <div class="d-flex align-center justify-space-between ga-1">
+                          <span class="text-caption text-medium-emphasis">{{ planLabel(plan) }}</span>
+                          <v-chip v-if="plan.code === recommendedPlanCode" color="primary" size="x-small" variant="flat">
+                            {{ t('subscription.recommended') }}
+                          </v-chip>
+                        </div>
                         <div class="text-h6 font-weight-bold">{{ planPrice(plan) }}</div>
                         <div v-if="plan.intervalCount > 1" class="text-caption text-success">
                           {{ t('subscription.savePercent') }}
+                        </div>
+                        <div v-if="plan.code === recommendedPlanCode" class="text-caption text-medium-emphasis">
+                          {{ t('subscription.monthlyEquivalent', { price: planMonthlyPrice(plan) }) }}
                         </div>
                       </v-card>
                     </v-item>
@@ -129,13 +137,13 @@
         <v-card :title="t('subscription.summary')" class="mb-5">
           <v-card-text>
             <div class="summary-row">
-              <span>{{ t('subscription.plan') }}</span><strong>{{ status.plan.name }}</strong>
+              <span>{{ t('subscription.plan') }}</span><strong>{{ displayedPlan.name }}</strong>
             </div>
             <div class="summary-row">
               <span>{{ t('subscription.price') }}</span><strong>{{ formattedPrice }}</strong>
             </div>
             <div class="summary-row">
-              <span>{{ t('subscription.frequency') }}</span><strong>{{ intervalLabel(status.plan.intervalCount) }}</strong>
+              <span>{{ t('subscription.frequency') }}</span><strong>{{ intervalLabel(displayedPlan.intervalCount) }}</strong>
             </div>
             <div v-if="status.currentPeriodEnd" class="summary-row">
               <span>{{ status.cancelAtPeriodEnd ? t('subscription.accessUntil') : t('subscription.nextCharge') }}</span>
@@ -269,6 +277,14 @@ const periodSuffixFor = (count) => ({
   12: t('subscription.perYear'),
 }[count] || t('subscription.perNMonths', { count }))
 const planLabel = (plan) => intervalLabel(plan.intervalCount)
+// El plan más largo es el de mejor valor: se recomienda y se muestra su equivalente mensual.
+const recommendedPlanCode = computed(() => billingStore.plans.reduce(
+  (best, plan) => (!best || plan.intervalCount > best.intervalCount ? plan : best),
+  null,
+)?.code)
+const planMonthlyPrice = (plan) => (useNativeIAP.value
+  ? `US$${(plan.usdAmount / plan.intervalCount).toFixed(2)}`
+  : formatCurrency(Math.round(plan.amount / plan.intervalCount), plan.currency))
 const planPrice = (plan) => (useNativeIAP.value ? `US$${plan.usdAmount}` : formatCurrency(plan.amount, plan.currency))
 
 // The plan whose price is on screen, so the renewal disclosure never pairs one plan's name with
@@ -402,8 +418,10 @@ onMounted(async () => {
   await billingStore.fetchStatus(true)
   await billingStore.fetchPayments()
   await billingStore.fetchPlans()
-  selectedPlanCode.value = status.value?.plan?.code
-    || billingStore.plans.find((p) => p.code === 'personal-quarterly')?.code
+  // Quien aún no paga empieza con el plan recomendado; con un pago a medias se conserva su plan.
+  selectedPlanCode.value = (status.value?.status === 'incomplete' && status.value?.plan?.code)
+    || (status.value?.canCheckout && recommendedPlanCode.value)
+    || status.value?.plan?.code
     || billingStore.plans[0]?.code
     || null
   if (route.query.checkout === 'return') {

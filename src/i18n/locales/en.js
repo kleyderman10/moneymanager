@@ -897,6 +897,8 @@ export default {
   subscription: {
     subtitle: 'Check your trial, manage your subscription, and review charges.',
     savePercent: 'Save 20% vs. monthly',
+    recommended: 'Recommended',
+    monthlyEquivalent: 'Works out to {price} per month',
     trialPeriod: 'Trial period',
     daysRemaining: '{days} days left',
     endsOn: "Ends on {date}. You won't be charged during the trial.",
