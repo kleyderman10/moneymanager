@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /split/
+
+Sitemap: https://flow.knexura.online/sitemap.xml

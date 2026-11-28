@@ -54,6 +54,8 @@ export default defineConfig(({ mode }) => ({
         // Web Push handlers (public/push-sw.js) run inside the generated service worker.
         importScripts: ['push-sw.js'],
         globPatterns: ['**/*.{js,css,html,ico,png,webp,svg,woff,woff2,ttf,eot}'],
+        // Páginas estáticas públicas (landing/SEO): el service worker no debe reemplazarlas por la app.
+        navigateFallbackDenylist: [/^\/api\//, /^\/app-finanzas-personales/, /^\/presupuesto-50-30-20/, /^\/privacy\.html/],
         // Not precached: ~1 MB that only users who turn the wake word on ever need, and the
         // large install icons (~0.9 MB of PNG) that the browser reads from the manifest, not the
         // app. pwa-192x192/64x64 stay: the favicon and push notifications (push-sw.js) use them.
