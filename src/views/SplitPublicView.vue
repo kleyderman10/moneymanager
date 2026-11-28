@@ -24,6 +24,17 @@
         <v-card-actions v-else>
           <v-btn color="primary" block variant="tonal" @click="router.push('/splits')">{{ t('splits.publicOpenApp') }}</v-btn>
         </v-card-actions>
+
+        <section v-if="showDownload" class="download-banner" :aria-label="t('splits.downloadTitle')">
+          <div class="download-banner__title">{{ t('splits.downloadTitle') }}</div>
+          <p class="download-banner__text">{{ t('splits.downloadText') }}</p>
+          <div class="d-flex flex-wrap ga-2">
+            <v-btn :href="appUrl" variant="tonal" color="primary" size="small" prepend-icon="mdi-open-in-app">{{ t('splits.downloadHaveApp') }}</v-btn>
+            <v-btn :href="PLAY_STORE_URL" target="_blank" rel="noopener" variant="outlined" size="small" prepend-icon="mdi-google-play">Google Play</v-btn>
+            <v-btn :href="APP_STORE_URL" target="_blank" rel="noopener" variant="outlined" size="small" prepend-icon="mdi-apple">App Store</v-btn>
+            <v-btn variant="text" size="small" @click="router.push('/register')">{{ t('splits.downloadWeb') }}</v-btn>
+          </div>
+        </section>
       </template>
 
       <v-card-text v-else class="text-center">
@@ -59,6 +70,10 @@ const continueWeb = ref(false)
 
 // Quien ya tiene Knexura Flow no debería iniciar sesión en el navegador: se le lleva a la app.
 const appUrl = `knexuraflow://split/${encodeURIComponent(token)}`
+const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=online.knexura.moneymanager'
+const APP_STORE_URL = 'https://apps.apple.com/app/id6811473215'
+// Quien llega desde un enlace compartido y aún no tiene cuenta: invitación a descargar la app.
+const showDownload = computed(() => !Capacitor.isNativePlatform() && !loggedIn && !suggestApp.value)
 const suggestApp = computed(() => Boolean(info.value?.linked) && !Capacitor.isNativePlatform() && !continueWeb.value)
 
 onMounted(async () => {
@@ -91,4 +106,7 @@ const accept = async () => {
 
 <style scoped>
 .split-public { min-height: 100vh; }
+.download-banner { margin: 0.5rem 1rem 1rem; padding: 1rem; border-radius: 12px; border: 1px solid rgba(var(--v-theme-primary), 0.35); background: rgba(var(--v-theme-primary), 0.08); }
+.download-banner__title { font-weight: 700; margin-bottom: 0.25rem; }
+.download-banner__text { font-size: 0.875rem; margin: 0 0 0.75rem; opacity: 0.8; }
 </style>

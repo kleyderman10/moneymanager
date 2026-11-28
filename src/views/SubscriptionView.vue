@@ -166,6 +166,10 @@
         </v-card>
       </v-col>
 
+      <v-col cols="12" md="7">
+        <ReferralCard />
+      </v-col>
+
       <v-col cols="12">
         <v-card :title="t('subscription.billingHistory')">
           <v-card-text v-if="!billingStore.payments.length" class="text-center text-medium-emphasis py-8">
@@ -229,6 +233,7 @@ import { useSnackbar } from '@/stores/snackbar'
 import { useLocale } from '@/composables/useLocale'
 import { openLegalLink, PRIVACY_POLICY_URL, TERMS_URL } from '@/utils/legalLinks'
 import { storeName, storeManageHint } from '@/utils/nativeIAP'
+import ReferralCard from '@/components/ReferralCard.vue'
 
 const { t } = useI18n()
 const { money, date } = useLocale()

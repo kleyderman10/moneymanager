@@ -101,6 +101,18 @@
               :rules="[rules.required, rules.confirmPassword]"
             />
 
+            <label class="auth-label">{{ t('referral.codeLabel') }}</label>
+            <v-text-field
+              v-model="referralCode"
+              :placeholder="t('referral.codePlaceholder')"
+              prepend-inner-icon="mdi-gift-outline"
+              autocomplete="off"
+              maxlength="16"
+              variant="outlined"
+              :rules="[rules.referral]"
+              class="mb-2"
+            />
+
             <v-btn type="submit" color="primary" block size="large" class="auth-primary-btn mt-2" :loading="authStore.loading">
               {{ t('auth.createAndVerify') }}
             </v-btn>
@@ -140,12 +152,13 @@
 
 <script setup>
 import { ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '@/stores/auth'
 
 const { t } = useI18n()
 const router = useRouter()
+const route = useRoute()
 const authStore = useAuthStore()
 
 const name = ref('')
@@ -153,6 +166,7 @@ const email = ref('')
 const password = ref('')
 const confirmPassword = ref('')
 const code = ref('')
+const referralCode = ref(String(route.query.ref || '').slice(0, 16).toUpperCase())
 const showPassword = ref(false)
 const awaitingCode = ref(false)
 const resendLoading = ref(false)
@@ -163,6 +177,7 @@ const rules = {
   email: (value) => /.+@.+\..+/.test(value) || t('auth.invalidEmail'),
   password: (value) => (value.length >= 10 && new TextEncoder().encode(value).length <= 72) || t('profile.passwordRuleError'),
   confirmPassword: (value) => value === password.value || t('auth.passwordsDontMatch'),
+  referral: (value) => !value || /^[A-Za-z0-9]{4,16}$/.test(value) || t('auth.requiredField'),
   code: (value) => /^\d{6}$/.test(value) || t('profile.codeRuleError'),
 }
 
@@ -171,7 +186,7 @@ const handleRegister = async () => {
     authStore.error = t('auth.passwordsDontMatch')
     return
   }
-  const result = await authStore.register({ name: name.value, email: email.value, password: password.value })
+  const result = await authStore.register({ name: name.value, email: email.value, password: password.value, ...(referralCode.value ? { referralCode: referralCode.value.trim() } : {}) })
   if (result.success && result.requiresEmailVerification) {
     awaitingCode.value = true
     notice.value = result.message

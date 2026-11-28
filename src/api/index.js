@@ -271,6 +271,10 @@ export const subscriptionsAPI = {
   verifyGooglePurchase: (purchaseToken) => api.post('/subscriptions/google/verify', { purchaseToken }),
 }
 
+export const referralsAPI = {
+  me: () => api.get('/referrals/me'),
+}
+
 export const adminAPI = {
   getOverview: () => api.get('/admin/overview'),
   getUsers: (params) => api.get('/admin/users', { params }),

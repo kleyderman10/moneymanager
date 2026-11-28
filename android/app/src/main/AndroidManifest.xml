@@ -27,6 +27,7 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="https" android:host="moneymanager-e7fa9ac13e3f.herokuapp.com" android:pathPrefix="/split/" />
+                <data android:scheme="https" android:host="flow.knexura.online" android:pathPrefix="/split/" />
             </intent-filter>
             <!-- Respaldo con esquema propio (botón "Abrir en la app" de la página web). -->
             <intent-filter>
