@@ -1,51 +1,53 @@
 <template>
   <div class="kf-profiles">
-    <v-menu location="top" :close-on-content-click="true">
-      <template #activator="{ props: menu }">
-        <button
-          v-bind="menu"
-          type="button"
-          class="kf-profiles__current"
-          :class="{ 'kf-profiles__current--biz': profiles.isBusiness }"
-          :aria-label="t('profiles.switchTitle')"
-        >
-          <v-icon :icon="profiles.isBusiness ? 'mdi-storefront-outline' : 'mdi-account-outline'" size="20" />
-          <span class="kf-profiles__copy">
-            <small>{{ profiles.isBusiness ? t('profiles.business') : t('profiles.personal') }}</small>
-            <strong>{{ profiles.active?.name }}</strong>
-          </span>
-          <v-icon icon="mdi-unfold-more-horizontal" size="18" />
-        </button>
-      </template>
+    <button
+      type="button"
+      class="kf-profiles__current"
+      :class="{ 'kf-profiles__current--biz': profiles.isBusiness }"
+      :aria-label="t('profiles.switchTitle')"
+      aria-haspopup="dialog"
+      @click="sheet = true"
+    >
+      <v-icon :icon="profiles.isBusiness ? 'mdi-storefront-outline' : 'mdi-account-outline'" size="20" />
+      <span class="kf-profiles__copy">
+        <small>{{ profiles.isBusiness ? t('profiles.business') : t('profiles.personal') }}</small>
+        <strong>{{ profiles.active?.name }}</strong>
+      </span>
+      <v-icon icon="mdi-unfold-more-horizontal" size="18" />
+    </button>
 
-      <v-list density="comfortable" class="kf-profiles__menu">
-        <v-list-subheader>{{ t('profiles.switchTitle') }}</v-list-subheader>
-        <v-list-item
-          prepend-icon="mdi-account-outline"
-          :title="profiles.personal?.name"
-          :subtitle="t('profiles.personal')"
-          :active="!profiles.isBusiness"
-          @click="profiles.select(null)"
-        />
-        <v-list-item
-          v-for="biz in profiles.businesses"
-          :key="biz.id"
-          prepend-icon="mdi-storefront-outline"
-          :title="biz.name"
-          :subtitle="t('profiles.business')"
-          :active="biz.id === profiles.activeId"
-          @click="profiles.select(biz.id)"
-        />
-        <v-divider class="my-1" />
-        <v-list-item
-          prepend-icon="mdi-plus"
-          :title="t('profiles.add')"
-          :subtitle="profiles.canCreate ? undefined : t('profiles.limit', { max: profiles.max })"
-          :disabled="!profiles.canCreate"
-          @click="dialog = true"
-        />
-      </v-list>
-    </v-menu>
+    <!-- Hoja inferior: se pinta al instante; un menú anclado dentro del drawer no se mostraba hasta hacer scroll. -->
+    <v-bottom-sheet v-model="sheet" :scrim="true" max-width="480">
+      <v-card class="kf-profiles__menu" rounded="t-xl">
+        <v-list density="comfortable" bg-color="transparent">
+          <v-list-subheader>{{ t('profiles.switchTitle') }}</v-list-subheader>
+          <v-list-item
+            prepend-icon="mdi-account-outline"
+            :title="profiles.personal?.name"
+            :subtitle="t('profiles.personal')"
+            :active="!profiles.isBusiness"
+            @click="choose(null)"
+          />
+          <v-list-item
+            v-for="biz in profiles.businesses"
+            :key="biz.id"
+            prepend-icon="mdi-storefront-outline"
+            :title="biz.name"
+            :subtitle="t('profiles.business')"
+            :active="biz.id === profiles.activeId"
+            @click="choose(biz.id)"
+          />
+          <v-divider class="my-1" />
+          <v-list-item
+            prepend-icon="mdi-plus"
+            :title="t('profiles.add')"
+            :subtitle="profiles.canCreate ? undefined : t('profiles.limit', { max: profiles.max })"
+            :disabled="!profiles.canCreate"
+            @click="sheet = false; dialog = true"
+          />
+        </v-list>
+      </v-card>
+    </v-bottom-sheet>
 
     <v-dialog v-model="dialog" max-width="420">
       <v-card class="pa-2">
@@ -91,12 +93,18 @@ import { useProfileStore } from '@/stores/profile'
 const { t } = useI18n()
 const profiles = useProfileStore()
 
+const sheet = ref(false)
 const dialog = ref(false)
 const name = ref('')
 const saving = ref(false)
 const error = ref('')
 const planRequired = ref(false)
 const router = useRouter()
+
+const choose = (id) => {
+  sheet.value = false
+  profiles.select(id)
+}
 
 const submit = async () => {
   if (name.value.trim().length < 2 || saving.value) return
@@ -171,6 +179,6 @@ const goToPlans = () => {
 }
 
 .kf-profiles__menu {
-  min-width: 240px;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 </style>
