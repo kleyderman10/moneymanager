@@ -21,7 +21,9 @@
           <v-card-text class="pa-6 pa-sm-8">
             <div class="d-flex flex-wrap align-start justify-space-between ga-4 mb-6">
               <div>
-                <div class="text-overline text-primary font-weight-bold">{{ t('layout.brandName') }} Personal</div>
+                <div class="text-overline text-primary font-weight-bold">
+                  {{ t('layout.brandName') }} {{ isBusinessTier ? t('subscription.tierBusiness') : t('subscription.tierPersonal') }}
+                </div>
                 <div class="subscription-price">{{ formattedPrice }}<span>{{ periodSuffix }}</span></div>
               </div>
               <v-chip :color="statusColor" variant="tonal" size="large" :prepend-icon="statusIcon">
@@ -29,10 +31,24 @@
               </v-chip>
             </div>
 
-            <div v-if="status.canCheckout && billingStore.plans.length" class="plan-selector mb-6">
+            <KfSegmented
+              v-if="hasBusinessTier"
+              v-model="planTier"
+              :options="tierOptions"
+              block
+              class="mb-4"
+              @update:model-value="pickRecommended"
+            />
+
+            <v-alert v-if="isBusinessTier" type="info" variant="tonal" density="comfortable" class="mb-4">
+              <div class="font-weight-bold">{{ businessHeadline }}</div>
+              <div class="text-body-2 mt-1">{{ businessDescription }}</div>
+            </v-alert>
+
+            <div v-if="status.canCheckout && visiblePlans.length" class="plan-selector mb-6">
               <v-item-group v-model="selectedPlanCode" mandatory>
                 <v-row dense>
-                  <v-col v-for="plan in billingStore.plans" :key="plan.code" cols="12" sm="4">
+                  <v-col v-for="plan in visiblePlans" :key="plan.code" cols="12" sm="4">
                     <v-item v-slot="{ isSelected, toggle }" :value="plan.code">
                       <v-card
                         :variant="isSelected ? 'tonal' : 'outlined'"
@@ -80,6 +96,11 @@
               <v-list-item prepend-icon="mdi-check-circle-outline" :title="t('subscription.featureUnlimited')" />
               <v-list-item prepend-icon="mdi-check-circle-outline" :title="t('subscription.featureBudgets')" />
               <v-list-item prepend-icon="mdi-check-circle-outline" :title="t('subscription.featureReports')" />
+              <template v-if="isBusinessTier">
+                <v-list-item prepend-icon="mdi-storefront-outline" :title="t('subscription.featureBusinessProfiles')" />
+                <v-list-item prepend-icon="mdi-file-excel-outline" :title="t('subscription.featureBusinessStatement')" />
+                <v-list-item prepend-icon="mdi-account-check-outline" :title="t('subscription.featureBusinessIncludesPersonal')" />
+              </template>
               <v-list-item
                 prepend-icon="mdi-shield-lock-outline"
                 :title="useNativeIAP ? t('subscription.paymentProtectedBy', { store: storeLabel }) : t('subscription.paymentProtectedByMercadoPago')"
@@ -240,7 +261,8 @@ import { useSubscriptionStore } from '@/stores/subscriptions'
 import { useSnackbar } from '@/stores/snackbar'
 import { useLocale } from '@/composables/useLocale'
 import { openLegalLink, PRIVACY_POLICY_URL, TERMS_URL } from '@/utils/legalLinks'
-import { storeName, storeManageHint } from '@/utils/nativeIAP'
+import { storeName, storeManageHint, planPurchasable } from '@/utils/nativeIAP'
+import KfSegmented from '@/components/ui/KfSegmented.vue'
 import ReferralCard from '@/components/ReferralCard.vue'
 
 const { t } = useI18n()
@@ -266,6 +288,31 @@ const isApplePlatform = computed(() => storeLabel.value === 'App Store')
 const selectedPlanCode = ref(null)
 const selectedPlan = computed(() => billingStore.plans.find((p) => p.code === selectedPlanCode.value))
 
+// Personal / Negocios: la pestaña Negocios solo aparece si hay algún plan de negocio que se pueda
+// comprar aquí (en la app nativa, solo con producto en la tienda).
+const planTier = ref('personal')
+const isBusinessTier = computed(() => planTier.value === 'business')
+const plansOfTier = (tier) => billingStore.plans.filter((p) => (p.tier || 'personal') === tier && planPurchasable(p))
+const hasBusinessTier = computed(() => plansOfTier('business').length > 0)
+const visiblePlans = computed(() => plansOfTier(planTier.value))
+const tierOptions = computed(() => [
+  { value: 'personal', label: t('subscription.tierPersonal') },
+  { value: 'business', label: t('subscription.tierBusiness') },
+])
+const business = computed(() => status.value?.business || {})
+const businessHeadline = computed(() => {
+  if (business.value.source === 'plan') return t('subscription.businessActive')
+  if (business.value.source === 'trial') return t('subscription.businessTrialRunning', { date: formatDate(business.value.trialEndsAt) })
+  if (business.value.trialAvailable) return t('subscription.businessTrialOffer', { days: 14 })
+  return t('subscription.businessNeeded')
+})
+const businessDescription = computed(() => {
+  const personalActive = status.value?.status === 'active' && !status.value?.plan?.code?.startsWith('business-')
+  if (personalActive) return t('subscription.businessAfterPeriod')
+  return business.value.trialAvailable ? t('subscription.businessTrialHow') : t('subscription.businessIncludes')
+})
+const pickRecommended = () => { selectedPlanCode.value = recommendedPlanCode.value || visiblePlans.value[0]?.code || null }
+
 const intervalLabel = (count) => ({
   1: t('subscription.monthly'),
   3: t('subscription.quarterly'),
@@ -278,7 +325,7 @@ const periodSuffixFor = (count) => ({
 }[count] || t('subscription.perNMonths', { count }))
 const planLabel = (plan) => intervalLabel(plan.intervalCount)
 // El plan más largo es el de mejor valor: se recomienda y se muestra su equivalente mensual.
-const recommendedPlanCode = computed(() => billingStore.plans.reduce(
+const recommendedPlanCode = computed(() => visiblePlans.value.reduce(
   (best, plan) => (!best || plan.intervalCount > best.intervalCount ? plan : best),
   null,
 )?.code)
@@ -419,10 +466,12 @@ onMounted(async () => {
   await billingStore.fetchPayments()
   await billingStore.fetchPlans()
   // Quien aún no paga empieza con el plan recomendado; con un pago a medias se conserva su plan.
+  if (status.value?.plan?.code?.startsWith('business-') && status.value?.status !== 'trialing') planTier.value = 'business'
+  if (route.query.tier === 'business' && hasBusinessTier.value) planTier.value = 'business'
   selectedPlanCode.value = (status.value?.status === 'incomplete' && status.value?.plan?.code)
     || (status.value?.canCheckout && recommendedPlanCode.value)
     || status.value?.plan?.code
-    || billingStore.plans[0]?.code
+    || visiblePlans.value[0]?.code
     || null
   if (route.query.checkout === 'return') {
     await verifyPayment()

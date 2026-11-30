@@ -9,6 +9,7 @@ import { useSubscriptionStore } from '@/stores/subscriptions'
 import { BIOMETRIC_SERVER } from '@/constants/biometric'
 import { setLanguage, i18n } from '@/i18n'
 import { getDeviceId, setTrustToken, clearTrustToken } from '@/utils/device'
+import { setActiveProfile } from '@/utils/activeProfile'
 
 const t = i18n.global.t
 
@@ -329,6 +330,7 @@ export const useAuthStore = defineStore('auth', () => {
     } finally {
       user.value = null
       clearTokens()
+      setActiveProfile(null)
       useSubscriptionStore().reset()
       resetAllStores(['auth', 'snackbar'])
     }

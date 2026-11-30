@@ -2,6 +2,7 @@ import axios from 'axios'
 import { i18n } from '@/i18n'
 import { useSnackbar } from '@/stores/snackbar'
 import { getClientPlatform, APP_VERSION } from '@/utils/clientInfo'
+import { getActiveProfile, isOwnerOnlyUrl } from '@/utils/activeProfile'
 
 const apiBaseURL = import.meta.env.VITE_API_BASE_URL || '/api'
 
@@ -66,6 +67,8 @@ api.interceptors.request.use((config) => {
   }
   config.headers['X-Client-Platform'] = getClientPlatform()
   config.headers['X-App-Version'] = APP_VERSION
+  const profile = getActiveProfile()
+  if (profile && !isOwnerOnlyUrl(config.url)) config.headers['X-Profile'] = profile
   return config
 })
 
@@ -77,6 +80,15 @@ api.interceptors.response.use(
       if (error.response?.data?.code === 'AI_SUBSCRIPTION_REQUIRED') {
         useSnackbar().info(i18n.global.t('layout.aiProRequired'))
         window.dispatchEvent(new CustomEvent('billing:ai-locked'))
+        return Promise.reject(error)
+      }
+      if (error.response?.data?.code === 'BUSINESS_PLAN_REQUIRED') {
+        // Sin plan Negocios no se registra en el negocio; en el diálogo de crear negocio lo
+        // explica el propio diálogo.
+        if (!originalRequest.url?.startsWith('/profiles')) {
+          useSnackbar().info(error.response.data.message)
+          window.dispatchEvent(new CustomEvent('billing:business-locked'))
+        }
         return Promise.reject(error)
       }
       const subscription = error.response?.data?.subscription

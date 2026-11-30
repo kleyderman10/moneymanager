@@ -8,6 +8,8 @@
 
     <KfSegmented v-model="tab" :options="tabOptions" :block="isMobile" class="mb-4" data-tour="page-tabs" />
 
+    <IncomeStatement v-if="tab === 'statement'" />
+
     <v-card v-if="tab === 'monthly'">
       <v-card-text class="pa-2 pa-md-4">
         <v-row dense>
@@ -209,6 +211,8 @@ import { getCategoryColor } from '@/constants/categoryColors'
 import AIHealthScore from '@/components/AIHealthScore.vue'
 import KfSegmented from '@/components/ui/KfSegmented.vue'
 import KpiCard from '@/components/finance/KpiCard.vue'
+import IncomeStatement from '@/components/finance/IncomeStatement.vue'
+import { useProfileStore } from '@/stores/profile'
 import BudgetCard from '@/components/finance/BudgetCard.vue'
 import { CHART } from '@/constants/chartTheme'
 
@@ -220,8 +224,10 @@ const { mobile } = useDisplay()
 const isMobile = computed(() => mobile.value)
 const billingStore = useSubscriptionStore()
 const router = useRouter()
-const tab = ref('monthly')
+const profiles = useProfileStore()
+const tab = ref(profiles.isBusiness ? 'statement' : 'monthly')
 const tabOptions = computed(() => [
+  ...(profiles.isBusiness ? [{ value: 'statement', label: t('statement.tab') }] : []),
   { value: 'monthly', label: t('reports.monthly') },
   { value: 'yearly', label: t('reports.yearly') },
   { value: 'ai', label: t('reports.smartAnalysis') },

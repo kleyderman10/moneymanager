@@ -2,9 +2,9 @@
   <div class="dashboard-page">
     <header data-tour="page-intro" class="dashboard-welcome d-flex align-start align-sm-center flex-column flex-sm-row ga-3">
       <div>
-        <div class="page-intro__eyebrow">{{ t('dashboard.financialSummary') }}</div>
+        <div class="page-intro__eyebrow" :style="isBusiness ? { color: 'var(--kf-warning)' } : null">{{ isBusiness ? t('profiles.businessSummary') : t('dashboard.financialSummary') }}</div>
         <h1 :class="isMobile ? 'text-h5' : 'text-h4'">
-          {{ firstName ? t('dashboard.greeting', { name: firstName }) : t('dashboard.title') }}
+          {{ isBusiness ? profiles.active?.name : firstName ? t('dashboard.greeting', { name: firstName }) : t('dashboard.title') }}
         </h1>
         <p class="page-intro__subtitle">{{ t('dashboard.todayOverview', { period: periodLabel }) }}</p>
       </div>
@@ -56,7 +56,10 @@
 
     <v-row v-if="summary" class="mb-3" data-tour="dashboard-summary">
       <v-col cols="12">
-        <BalanceCard :label="t('dashboard.netWorth')" :amount="netWorth">
+        <BalanceCard
+          :label="isBusiness ? t('profiles.profit') : t('dashboard.netWorth')"
+          :amount="isBusiness ? profit : netWorth"
+        >
 
             <div class="dashboard-hero__meta">
               <div>
@@ -127,17 +130,19 @@
         <v-card class="metric-card spend-share-card">
           <v-card-text>
             <div class="spend-share-card__copy">
-              <div class="metric-card__label">{{ t('dashboard.spentShareTitle') }}</div>
-              <div class="spend-share-card__value">{{ spentShare === null ? '—' : `${spentShare}%` }}</div>
+              <div class="metric-card__label">{{ isBusiness ? t('profiles.margin') : t('dashboard.spentShareTitle') }}</div>
+              <div class="spend-share-card__value">
+                {{ isBusiness ? (margin === null ? '—' : `${margin}%`) : (spentShare === null ? '—' : `${spentShare}%`) }}
+              </div>
               <div class="metric-card__hint">
-                {{ spentShare === null ? t('dashboard.noIncomeYet') : t('dashboard.spentShareHint') }}
+                {{ spentShare === null ? t('dashboard.noIncomeYet') : isBusiness ? t('profiles.marginHint') : t('dashboard.spentShareHint') }}
                 · {{ t('dashboard.transactionCount', { count: summary.transactionCount }) }}
               </div>
             </div>
             <v-progress-circular
               class="spend-share-card__ring"
-              :model-value="Math.min(100, spentShare || 0)"
-              :color="spentShareColor"
+              :model-value="isBusiness ? Math.max(0, Math.min(100, margin || 0)) : Math.min(100, spentShare || 0)"
+              :color="isBusiness ? marginColor : spentShareColor"
               bg-color="rgba(255,255,255,0.08)"
               size="76"
               width="9"
@@ -156,7 +161,7 @@
     </v-row>
 
     <v-row class="mb-3">
-      <v-col cols="12" lg="8">
+      <v-col cols="12" :lg="isBusiness ? 12 : 8">
         <v-card class="section-card" data-tour="dashboard-quick">
           <v-card-title class="d-flex align-center">
             <span class="section-icon mr-3"><v-icon size="20">mdi-lightning-bolt-outline</v-icon></span>
@@ -179,7 +184,7 @@
                 <span class="quick-action__icon"><v-icon>mdi-chart-line</v-icon></span>
                 <span class="text-left"><strong>{{ t('dashboard.viewReports') }}</strong><span>{{ t('dashboard.viewReportsHint') }}</span></span>
               </button>
-              <button type="button" class="quick-action" @click="router.push('/simulators')">
+              <button v-if="!isBusiness" type="button" class="quick-action" @click="router.push('/simulators')">
                 <span class="quick-action__icon"><v-icon>mdi-calculator-variant-outline</v-icon></span>
                 <span class="text-left"><strong>{{ t('dashboard.simulate') }}</strong><span>{{ t('dashboard.simulateHint') }}</span></span>
               </button>
@@ -187,7 +192,7 @@
           </v-card-text>
         </v-card>
       </v-col>
-      <v-col cols="12" lg="4">
+      <v-col v-if="!isBusiness" cols="12" lg="4">
         <AIHealthScore :score="insightsStore.healthScore" />
       </v-col>
     </v-row>
@@ -276,6 +281,7 @@ import { useAiInsights } from '@/stores/aiInsights'
 import { useSubscriptionStore } from '@/stores/subscriptions'
 import { useLocale } from '@/composables/useLocale'
 import { useAuthStore } from '@/stores/auth'
+import { useProfileStore } from '@/stores/profile'
 import AIInsightsCard from '@/components/AIInsightsCard.vue'
 import AIHealthScore from '@/components/AIHealthScore.vue'
 import CategoryDonutChart from '@/components/CategoryDonutChart.vue'
@@ -291,6 +297,9 @@ const insightsStore = useAiInsights()
 const billingStore = useSubscriptionStore()
 const authStore = useAuthStore()
 const firstName = computed(() => authStore.user?.name?.trim().split(' ')[0] || '')
+
+const profiles = useProfileStore()
+const isBusiness = computed(() => profiles.isBusiness)
 
 const goToNewTransaction = () => {
   router.push({ path: '/transactions', query: { create: '1' } })
@@ -317,6 +326,17 @@ const spentShare = computed(() => {
 const spentShareColor = computed(() => {
   if (spentShare.value === null || spentShare.value < 70) return 'primary'
   return spentShare.value >= 100 ? 'error' : 'warning'
+})
+
+// Negocio: utilidad = ingresos − gastos del mes; margen = utilidad / ingresos (null sin ingresos).
+const profit = computed(() => (summary.value?.totalIncome || 0) - (summary.value?.totalExpenses || 0))
+const margin = computed(() => {
+  if (!summary.value?.totalIncome) return null
+  return Math.round((profit.value / summary.value.totalIncome) * 1000) / 10
+})
+const marginColor = computed(() => {
+  if (margin.value === null || margin.value >= 15) return 'success'
+  return margin.value >= 0 ? 'warning' : 'error'
 })
 
 const expenseCategories = computed(() =>

@@ -57,6 +57,12 @@ export const configureNativeProducts = (plans = []) => {
   }, {})
 }
 
+// En la app nativa solo se ofrece un plan si ya tiene producto en la tienda (App Store / Google Play).
+export const planPurchasable = (plan) => {
+  const store = currentStore()
+  return !store || Boolean(plan?.[store.planField])
+}
+
 const configuredProductIds = () => Object.values(productIdsByPlanCode)
 
 // True on any native build, regardless of whether cordova-plugin-purchase has finished

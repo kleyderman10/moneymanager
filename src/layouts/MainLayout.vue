@@ -168,6 +168,7 @@ import { useLocale } from '@/composables/useLocale'
 import { useClipboardDetector } from '@/composables/useClipboardDetector'
 import { useDisplay } from 'vuetify'
 import AppDrawer from '@/components/navigation/AppDrawer.vue'
+import { useProfileStore } from '@/stores/profile'
 import MobileBottomNavigation from '@/components/navigation/MobileBottomNavigation.vue'
 import VoiceActionButton from '@/components/navigation/VoiceActionButton.vue'
 import { useAssistantStore } from '@/stores/assistant'
@@ -426,6 +427,7 @@ onMounted(async () => {
   window.addEventListener('keydown', handleAssistantShortcut)
   window.addEventListener('scroll', handleFabScroll, { passive: true })
   if (!authStore.user && localStorage.getItem('accessToken')) authStore.fetchProfile()
+  useProfileStore().load()
   await billingStore.fetchStatus(true)
   assistantStore.fetchInsights()
   pushStore.init(authStore.user?._id)

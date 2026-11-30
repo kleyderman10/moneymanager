@@ -1,6 +1,7 @@
 import api from './client'
 import { getDeviceId, getTrustToken } from '@/utils/device'
 import { getClientPlatform, APP_VERSION } from '@/utils/clientInfo'
+import { getActiveProfile } from '@/utils/activeProfile'
 
 // Flows that verify an email code on this device send its id, so the server can remember
 // it as trusted and stop asking for the two-step verification code on later logins.
@@ -131,6 +132,8 @@ export const splitsAPI = {
 export const reportsAPI = {
   monthly: (year, month) => api.get(`/reports/monthly/${year}/${month}`),
   yearly: (year) => api.get(`/reports/yearly/${year}`),
+  incomeStatement: (params) => api.get('/reports/income-statement', { params }),
+  incomeStatementXlsx: (params) => api.get('/reports/income-statement/export', { params, responseType: 'blob' }),
 }
 
 export const budgetsAPI = {
@@ -204,6 +207,7 @@ export const aiAPI = {
         Accept: 'text/event-stream',
         'X-Client-Platform': getClientPlatform(),
         'X-App-Version': APP_VERSION,
+        ...(getActiveProfile() ? { 'X-Profile': getActiveProfile() } : {}),
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
       body: JSON.stringify(chatBody(message, { brief, conversationId, newConversation })),
@@ -273,6 +277,13 @@ export const subscriptionsAPI = {
 
 export const referralsAPI = {
   me: () => api.get('/referrals/me'),
+}
+
+export const profilesAPI = {
+  list: () => api.get('/profiles'),
+  create: (data) => api.post('/profiles', data),
+  rename: (id, name) => api.patch(`/profiles/${id}`, { name }),
+  archive: (id) => api.delete(`/profiles/${id}`),
 }
 
 export const adminAPI = {

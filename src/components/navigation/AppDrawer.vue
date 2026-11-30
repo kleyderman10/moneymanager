@@ -52,6 +52,7 @@
     </v-list>
 
     <template #append>
+      <ProfileSwitcher v-if="profiles.loaded && !(rail && !mobile)" />
       <div class="kf-drawer__user">
         <v-avatar size="40" class="kf-avatar">{{ initials }}</v-avatar>
         <div class="kf-drawer__user-copy">
@@ -69,6 +70,8 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useNavSections } from '@/composables/useNavSections'
 import { usePendingStore } from '@/stores/pending'
+import { useProfileStore } from '@/stores/profile'
+import ProfileSwitcher from '@/components/navigation/ProfileSwitcher.vue'
 const brandIcon = '/knexura-flow-icon.webp'
 
 const props = defineProps({
@@ -90,6 +93,7 @@ const initials = computed(() => {
 
 const sections = useNavSections(() => props.isAdmin)
 const pending = usePendingStore()
+const profiles = useProfileStore()
 </script>
 
 <style scoped>
