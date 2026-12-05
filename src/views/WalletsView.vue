@@ -52,22 +52,28 @@
           <v-card-text>
             <template v-if="wallet.type === 'credit'">
               <div class="text-caption text-medium-emphasis">{{ t('wallets.available') }}</div>
-              <div class="wallet-card__amount kf-amount">{{ walletMoney(wallet.creditSummary?.availableCredit, wallet.currency) }}</div>
-              <v-progress-linear
+              <div class="wallet-card__amount kf-amount" :class="{ 'text-error': wallet.creditSummary?.availableCredit < 0 }">{{ walletMoney(wallet.creditSummary?.availableCredit, wallet.currency) }}</div>
+              <div v-if="wallet.creditSummary?.overLimit > 0" class="text-caption font-weight-bold text-error">{{ t('wallets.overLimit', { amount: walletMoney(wallet.creditSummary.overLimit, wallet.currency) }) }}</div>
+              <div
                 v-if="wallet.creditSummary?.creditLimit"
-                class="mt-3"
-                color="primary"
-                rounded
-                height="8"
-                :model-value="Math.min(100, wallet.creditSummary.utilizationRate || 0)"
-              />
+                class="credit-bar mt-3"
+                role="progressbar"
+                aria-valuemin="0"
+                aria-valuemax="100"
+                :aria-valuenow="Math.round(wallet.creditSummary.utilizationRate || 0)"
+                :aria-label="t('wallets.usedOf', { used: walletMoney(wallet.creditSummary.usedCredit, wallet.currency), limit: walletMoney(wallet.creditSummary.creditLimit, wallet.currency), percent: percent(wallet.creditSummary.utilizationRate) })"
+              >
+                <!-- scale = max(limit, used): green up to the limit, red for the over-limit part -->
+                <div class="credit-bar__ok" :style="{ width: creditBar(wallet.creditSummary).ok + '%' }" />
+                <div class="credit-bar__over" :style="{ width: creditBar(wallet.creditSummary).over + '%' }" />
+              </div>
               <div v-if="wallet.creditSummary?.creditLimit" class="text-caption text-medium-emphasis mt-1">
                 {{ t('wallets.usedOf', { used: walletMoney(wallet.creditSummary.usedCredit, wallet.currency), limit: walletMoney(wallet.creditSummary.creditLimit, wallet.currency), percent: percent(wallet.creditSummary.utilizationRate) }) }}
               </div>
               <div class="credit-metrics mt-3">
                 <div><v-icon size="18">mdi-calendar-text-outline</v-icon><span>{{ t('wallets.estMinPayment') }}</span><strong>{{ walletMoney(wallet.creditSummary?.minimumPayment, wallet.currency) }}</strong></div>
                 <div><v-icon size="18">mdi-percent-outline</v-icon><span>{{ t('wallets.estMonthlyInterest') }}</span><strong>{{ walletMoney(wallet.creditSummary?.estimatedInterest, wallet.currency) }}</strong></div>
-                <div><v-icon size="18">mdi-credit-card-outline</v-icon><span>{{ t('wallets.managementFee') }} ({{ wallet.managementFeePeriod === 'annual' ? t('wallets.annual') : t('wallets.monthly') }})</span><strong>{{ walletMoney(wallet.creditSummary?.managementFee, wallet.currency) }}</strong></div>
+                <div><v-icon size="18">mdi-credit-card-outline</v-icon><span>{{ t('wallets.managementFee') }}</span><strong>{{ walletMoney(wallet.creditSummary?.managementFee, wallet.currency) }}{{ wallet.creditSummary?.managementFee ? (wallet.managementFeePeriod === 'annual' ? t('wallets.perYear') : t('wallets.perMonth')) : '' }}</strong></div>
                 <div><v-icon size="18">mdi-cart-outline</v-icon><span>{{ t('wallets.cyclePurchases') }}</span><strong>{{ walletMoney(wallet.creditSummary?.cyclePurchases, wallet.currency) }}</strong></div>
                 <div><v-icon size="18">mdi-swap-horizontal</v-icon><span>{{ t('wallets.cyclePayments') }}</span><strong>{{ walletMoney(wallet.creditSummary?.cyclePayments, wallet.currency) }}</strong></div>
               </div>
@@ -425,6 +431,11 @@ const walletMoney = (value, currency) => {
   if (value === null || value === undefined) return t('wallets.noLimit')
   return money(value, currency)
 }
+const creditBar = (c) => {
+  const used = Math.max(0, c.usedCredit || 0)
+  const scale = Math.max(c.creditLimit, used)
+  return { ok: (Math.min(used, c.creditLimit) / scale) * 100, over: ((used - Math.min(used, c.creditLimit)) / scale) * 100 }
+}
 const percent = (value) => `${number(value, { maximumFractionDigits: 1 })}%`
 const formatDate = (value) => value ? date(value, { day: 'numeric', month: 'short', year: 'numeric' }) : t('wallets.notSet')
 
@@ -658,6 +669,9 @@ onMounted(async () => {
 }
 
 /* Card details as label/value rows (mockup "Cuentas"). */
+.credit-bar { display: flex; height: 8px; border-radius: 4px; overflow: hidden; background: rgba(var(--v-border-color), var(--v-border-opacity)); }
+.credit-bar__ok { background: rgb(var(--v-theme-success)); }
+.credit-bar__over { background: rgb(var(--v-theme-error)); }
 .credit-metrics {
   overflow: hidden;
   border: 1px solid var(--kf-border-subtle);

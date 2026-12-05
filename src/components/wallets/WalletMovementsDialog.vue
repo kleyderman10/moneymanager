@@ -61,6 +61,7 @@ import { registersAPI } from '@/api'
 import { useLocale } from '@/composables/useLocale'
 import KfSegmented from '@/components/ui/KfSegmented.vue'
 import WalletReconcileDialog from '@/components/wallets/WalletReconcileDialog.vue'
+import { todayISO } from '@/utils/dates'
 
 const props = defineProps({
   modelValue: { type: Boolean, default: false },
@@ -79,7 +80,7 @@ const RECENT_SIZE = 10
 
 // month: movements of the chosen month (this month by default) · recent: the latest ones · all.
 const mode = ref('month')
-const currentMonth = () => new Date().toISOString().slice(0, 7)
+const currentMonth = () => todayISO().slice(0, 7)
 const month = ref(currentMonth())
 const modeOptions = computed(() => [
   { value: 'month', label: t('wallets.movements.modeMonth') },

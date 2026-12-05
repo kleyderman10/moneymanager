@@ -258,6 +258,7 @@ import { useLocale } from '@/composables/useLocale'
 import { walletsAPI, financialInstitutionsAPI } from '@/api'
 import NativeSelectField from '@/components/NativeSelectField.vue'
 import MoneyField from '@/components/MoneyField.vue'
+import { todayISO } from '@/utils/dates'
 
 const { t } = useI18n()
 const { money, number, date } = useLocale()
@@ -298,11 +299,10 @@ const rateOptions = computed(() => [{ value: 'annual_effective', title: t('credi
 const paymentTypeOptions = computed(() => [{ value: 'installment', title: t('credits.installmentPayment') }, { value: 'extra', title: t('credits.extraCapitalPayment') }])
 const institutionOptions = computed(() => institutions.value.filter((item) => item.products?.includes('credit')))
 
-const today = () => new Date().toISOString().slice(0, 10)
+const today = todayISO
 const nextMonth = () => {
-  const date = new Date()
-  date.setMonth(date.getMonth() + 1)
-  return date.toISOString().slice(0, 10)
+  const [y, m, d] = todayISO().split('-').map(Number)
+  return new Date(Date.UTC(y, m, d)).toISOString().slice(0, 10)
 }
 const emptyForm = () => ({ name: '', lender: '', institutionCode: '', institutionName: '', institutionLogo: '', type: 'personal', currency: 'COP', principalAmount: 0, capitalBalance: null, interestBalance: 0, annualInterestRate: 0, ratePeriod: 'annual_effective', termMonths: 12, installmentAmount: 0, installmentsPaid: 0, startDate: today(), firstPaymentDate: nextMonth(), nextPaymentDate: nextMonth(), paymentDay: 5, notes: '' })
 const form = ref(emptyForm())

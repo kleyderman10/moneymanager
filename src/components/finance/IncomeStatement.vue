@@ -108,6 +108,7 @@ import { useI18n } from 'vue-i18n'
 import { reportsAPI } from '@/api'
 import { useLocale } from '@/composables/useLocale'
 import KpiCard from '@/components/finance/KpiCard.vue'
+import { todayISO } from '@/utils/dates'
 
 const { t } = useI18n()
 const { money, number } = useLocale()
@@ -123,9 +124,8 @@ const presetOptions = computed(() => ['thisMonth', 'lastMonth', 'thisQuarter', '
 const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 
 const range = () => {
-  const now = new Date()
-  const y = now.getFullYear()
-  const m = now.getMonth()
+  const [y, m1] = todayISO().split('-').map(Number)
+  const m = m1 - 1
   if (preset.value === 'lastMonth') return { from: ymd(new Date(y, m - 1, 1)), to: ymd(new Date(y, m, 0)) }
   if (preset.value === 'thisQuarter') {
     const q = Math.floor(m / 3) * 3

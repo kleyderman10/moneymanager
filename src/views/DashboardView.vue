@@ -281,6 +281,7 @@ import { useAiInsights } from '@/stores/aiInsights'
 import { useSubscriptionStore } from '@/stores/subscriptions'
 import { useLocale } from '@/composables/useLocale'
 import { useAuthStore } from '@/stores/auth'
+import { monthRangeISO } from '@/utils/dates'
 import { useProfileStore } from '@/stores/profile'
 import AIInsightsCard from '@/components/AIInsightsCard.vue'
 import AIHealthScore from '@/components/AIHealthScore.vue'
@@ -442,9 +443,7 @@ const loadFailed = ref(false)
 
 const load = async () => {
   loadFailed.value = false
-  const now = new Date()
-  const startDate = new Date(now.getFullYear(), now.getMonth(), 1).toISOString()
-  const endDate = new Date(now.getFullYear(), now.getMonth() + 1, 0).toISOString()
+  const { start: startDate, end: endDate } = monthRangeISO()
   try {
     // One request for the whole screen (summary, upcoming, credits, accounts, capacity).
     const { data } = await dashboardAPI.get({ startDate, endDate, upcomingDays: 7 })

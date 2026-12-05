@@ -75,6 +75,7 @@ import BudgetCard from '@/components/finance/BudgetCard.vue'
 import AIRecommendBudget from '@/components/AIRecommendBudget.vue'
 import NativeSelectField from '@/components/NativeSelectField.vue'
 import MoneyField from '@/components/MoneyField.vue'
+import { todayISO } from '@/utils/dates'
 
 const { t, tm } = useI18n()
 const { money } = useLocale()
@@ -111,8 +112,8 @@ const toDelete = ref(null)
 
 const months = computed(() => tm('common.months'))
 const monthOptions = computed(() => months.value.map((m, i) => ({ title: m, value: i + 1 })))
-const now = new Date()
-const form = ref({ month: now.getMonth() + 1, year: now.getFullYear(), amount: 0, category: null })
+const currentPeriod = () => { const [year, month] = todayISO().split('-').map(Number); return { month, year, amount: 0, category: null } }
+const form = ref(currentPeriod())
 
 const headers = computed(() => [
   { title: t('budgets.month'), key: 'month' }, { title: t('budgets.year'), key: 'year' },
@@ -120,7 +121,7 @@ const headers = computed(() => [
   { title: '', key: 'actions', sortable: false, width: 80 },
 ])
 
-const openCreate = () => { editing.value = null; form.value = { month: now.getMonth() + 1, year: now.getFullYear(), amount: 0, category: null }; dialog.value = true }
+const openCreate = () => { editing.value = null; form.value = currentPeriod(); dialog.value = true }
 const openEdit = (item) => { editing.value = item._id; form.value = { month: item.month, year: item.year, amount: item.amount, category: item.category?._id || null }; dialog.value = true }
 
 const save = async () => {

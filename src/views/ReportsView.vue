@@ -215,6 +215,7 @@ import IncomeStatement from '@/components/finance/IncomeStatement.vue'
 import { useProfileStore } from '@/stores/profile'
 import BudgetCard from '@/components/finance/BudgetCard.vue'
 import { CHART } from '@/constants/chartTheme'
+import { todayISO } from '@/utils/dates'
 
 ChartJS.register(BarElement, CategoryScale, LinearScale, Tooltip, Legend)
 
@@ -232,11 +233,11 @@ const tabOptions = computed(() => [
   { value: 'yearly', label: t('reports.yearly') },
   { value: 'ai', label: t('reports.smartAnalysis') },
 ])
-const now = new Date()
+const [nowYear, nowMonth] = todayISO().split('-').map(Number)
 
-const monthlyMonth = ref(now.getMonth() + 1)
-const monthlyYear = ref(now.getFullYear())
-const yearlyYear = ref(now.getFullYear())
+const monthlyMonth = ref(nowMonth)
+const monthlyYear = ref(nowYear)
+const yearlyYear = ref(nowYear)
 const monthlyReport = ref(null)
 const yearlyReport = ref(null)
 const analysis = ref(null)

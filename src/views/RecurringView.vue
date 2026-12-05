@@ -156,6 +156,7 @@
 <script setup>
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import { categoryIcon } from '@/utils/categoryIcon'
+import { todayISO } from '@/utils/dates'
 import { ref, computed, onMounted } from 'vue'
 import { useDisplay } from 'vuetify'
 import { useI18n } from 'vue-i18n'
@@ -196,7 +197,7 @@ const freqOptions = computed(() => [
   { title: t('recurring.monthly'), value: 'monthly' },
   { title: t('recurring.yearly'), value: 'yearly' },
 ])
-const form = ref({ type: 'expense', amount: 0, category: null, description: '', frequency: 'monthly', startDate: new Date().toISOString().slice(0, 10), endDate: null, wallet: null })
+const form = ref({ type: 'expense', amount: 0, category: null, description: '', frequency: 'monthly', startDate: todayISO(), endDate: null, wallet: null })
 
 const headers = computed(() => [
   { title: t('transactions.description'), key: 'description' }, { title: t('transactions.category'), key: 'category' },
@@ -218,7 +219,7 @@ const openCreate = () => {
     category: null,
     description: '',
     frequency: 'monthly',
-    startDate: new Date().toISOString().slice(0, 10),
+    startDate: todayISO(),
     endDate: null,
     // Same "última cuenta usada" preference Movimientos remembers, so the default is
     // consistent wherever a wallet needs to be picked.

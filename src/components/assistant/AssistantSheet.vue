@@ -268,6 +268,7 @@ import VoiceSelect from '@/components/assistant/VoiceSelect.vue'
 import VoiceOrb from '@/components/assistant/VoiceOrb.vue'
 import AssistantCard from '@/components/assistant/AssistantCard.vue'
 import NativeSelectField from '@/components/NativeSelectField.vue'
+import { todayISO } from '@/utils/dates'
 import { playCue, soundsEnabled, setSoundsEnabled } from '@/utils/sounds'
 import { parseVoiceCommand, createSentenceStream } from '@/utils/voiceCommands'
 import { readPrefs, savePrefs, pickVoice, voicesFor, whenVoicesReady, humanizeForSpeech, splitSentences } from '@/utils/voice'
@@ -672,7 +673,7 @@ const onClose = () => {
 
 // Opening the sheet starts listening right away when dictation is available.
 const GREETED_KEY = 'assistantGreetedOn'
-const today = () => new Date().toISOString().slice(0, 10)
+const today = todayISO
 const greetedToday = () => {
   try { return localStorage.getItem(GREETED_KEY) === today() } catch { return true }
 }

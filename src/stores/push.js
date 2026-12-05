@@ -3,6 +3,7 @@ import { ref, computed } from 'vue'
 import { Capacitor } from '@capacitor/core'
 import { pushAPI, assistantAPI } from '@/api'
 import { ROUTE_PATHS } from '@/stores/assistant'
+import { todayISO } from '@/utils/dates'
 
 // Push notifications: Web Push on the web/PWA, FCM (Android) and APNs (iOS) in the native app.
 // The device is registered with the signed-in account and removed on logout, so notices never
@@ -164,7 +165,7 @@ export const usePushStore = defineStore('push', () => {
     try {
       const { LocalNotifications } = await import('@capacitor/local-notifications')
       const { data } = await assistantAPI.insights()
-      const today = new Date().toISOString().slice(0, 10)
+      const today = todayISO()
       const seen = readSeen()
       if (seen.day !== today) { seen.day = today; seen.countToday = 0 }
       const sentToday = seen.countToday || 0

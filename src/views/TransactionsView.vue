@@ -422,6 +422,21 @@
             density="compact"
             class="mt-2"
           />
+          <v-switch
+            v-if="isCardPurchase && Number(form.installments) > 1"
+            v-model="form.interestFree"
+            :label="t('transactions.interestFree')"
+            color="primary"
+            density="compact"
+            hide-details
+            inset
+          />
+          <v-alert v-if="overCreditBlocked" type="error" variant="tonal" density="compact" class="mt-2">
+            {{ t('transactions.exceedsMaxOverLimit', { amount: money(maxPurchase, selectedWallet?.currency) }) }}
+          </v-alert>
+          <v-alert v-else-if="overCreditBy > 0" type="warning" variant="tonal" density="compact" class="mt-2">
+            {{ t('transactions.exceedsCredit', { amount: money(overCreditBy, selectedWallet?.currency) }) }}
+          </v-alert>
 
           <label class="form-label mt-3">{{ t('transactions.date') }}</label>
           <div class="chip-row mb-2">
@@ -441,7 +456,7 @@
         <v-card-actions class="form-actions">
           <v-btn variant="text" @click="dialog = false">{{ t('common.cancel') }}</v-btn>
           <v-spacer />
-          <v-btn class="form-actions__primary" @click="save" :loading="saving">{{ t('common.save') }}</v-btn>
+          <v-btn class="form-actions__primary" @click="save" :loading="saving" :disabled="overCreditBlocked">{{ t('common.save') }}</v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
@@ -601,6 +616,7 @@ import MoneyField from '@/components/MoneyField.vue'
 import { readAndCompressImage } from '@/utils/imageUtils'
 import { getCategoryColor } from '@/constants/categoryColors'
 import { categoryIcon } from '@/utils/categoryIcon'
+import { todayISO, shiftDaysISO, monthRangeISO } from '@/utils/dates'
 
 const { t } = useI18n()
 const { money, date } = useLocale()
@@ -629,9 +645,7 @@ const requireAIConsent = () => {
   return false
 }
 
-const now = new Date()
-const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().slice(0, 10)
-const monthEnd = new Date(now.getFullYear(), now.getMonth() + 1, 0).toISOString().slice(0, 10)
+const { start: monthStart, end: monthEnd } = monthRangeISO()
 const filters = ref({ type: null, category: null, wallet: null, startDate: monthStart, endDate: monthEnd })
 const filtersOpen = ref([])
 const dialog = ref(false)
@@ -685,7 +699,7 @@ const canRetryStatementWithAi = computed(() => (
   statementContext.value.source === 'pdf-rules' && statementFile.value?.isPdf && !billingStore.aiLocked
 ))
 
-const form = ref({ type: 'expense', amount: 0, date: new Date().toISOString().slice(0, 10), category: null, description: '', wallet: null, tags: [], installments: 1 })
+const form = ref({ type: 'expense', amount: 0, date: todayISO(), category: null, description: '', wallet: null, tags: [], installments: 1, interestFree: false })
 const typeOptions = computed(() => [{ title: t('transactions.income'), value: 'income' }, { title: t('transactions.expense'), value: 'expense' }])
 const typeSegments = computed(() => [
   { value: null, label: t('transactions.all') },
@@ -705,8 +719,7 @@ const LAST_WALLET_KEY = 'mm_last_wallet'
 const getLastWallet = () => localStorage.getItem(LAST_WALLET_KEY)
 const setLastWallet = (id) => { if (id) localStorage.setItem(LAST_WALLET_KEY, id) }
 
-const todayISO = () => new Date().toISOString().slice(0, 10)
-const yesterdayISO = () => { const d = new Date(); d.setDate(d.getDate() - 1); return d.toISOString().slice(0, 10) }
+const yesterdayISO = () => shiftDaysISO(todayISO(), -1)
 const isToday = (date) => date === todayISO()
 const isYesterday = (date) => date === yesterdayISO()
 const setDateToday = () => { form.value.date = todayISO(); showDatePicker.value = false }
@@ -734,9 +747,22 @@ const categoryNoDataText = computed(() => {
   return t('transactions.noCategoriesForType')
 })
 const walletOptions = computed(() => wallets.value)
-const isCardPurchase = computed(
-  () => form.value.type === 'expense' && wallets.value.find((w) => w._id === form.value.wallet)?.type === 'credit'
-)
+const selectedWallet = computed(() => wallets.value.find((w) => w._id === form.value.wallet))
+const isCardPurchase = computed(() => form.value.type === 'expense' && selectedWallet.value?.type === 'credit')
+// Non-blocking: backend accepts purchases above the limit (over-limit).
+const maxPurchase = computed(() => {
+  const c = selectedWallet.value?.creditSummary
+  return Math.max(0, (c?.availableCredit || 0) + (c?.maxOverLimit || 0))
+})
+const overCreditBlocked = computed(() => (
+  isCardPurchase.value && !editing.value && typeof selectedWallet.value?.creditSummary?.maxOverLimit === 'number'
+  && (Number(form.value.amount) || 0) > maxPurchase.value
+))
+const overCreditBy = computed(() => {
+  const available = selectedWallet.value?.creditSummary?.availableCredit
+  if (!isCardPurchase.value || typeof available !== 'number' || editing.value) return 0
+  return Math.max(0, (Number(form.value.amount) || 0) - Math.max(0, available))
+})
 const expenseCategories = computed(() => categories.value.filter(c => c.type === 'expense'))
 const bankWallets = computed(() => wallets.value.filter(w => w.type === 'bank'))
 const bankWalletsHint = computed(() => {
@@ -917,7 +943,7 @@ const openManualCreate = () => {
     description: '',
     wallet: getLastWallet() || walletOptions.value[0]?._id || null,
     tags: [],
-    installments: 1,
+    installments: 1, interestFree: false,
   }
   const draft = readDraft()
   if (draft) {
@@ -1180,6 +1206,7 @@ const openEdit = (item) => {
     category: item.category?._id || null, description: item.description,
     wallet: item.wallet?._id || null, tags: item.tags || [],
     installments: item.installments || 1,
+    interestFree: !!item.interestFree,
   }
   showAllCategories.value = !frequentCategories.value.some((c) => c._id === form.value.category)
   showDatePicker.value = !isToday(form.value.date) && !isYesterday(form.value.date)
@@ -1198,6 +1225,7 @@ const save = async () => {
   form.value.installments = isCardPurchase.value
     ? Math.min(60, Math.max(1, Math.floor(Number(form.value.installments)) || 1))
     : 1
+  form.value.interestFree = form.value.installments > 1 && !!form.value.interestFree
 
   saving.value = true
   try {
@@ -1242,7 +1270,7 @@ const onReceiptScanned = (data) => {
   const detailedItems = data.items?.filter(i => typeof i === 'object' && i.amount)
   if (detailedItems?.length > 0) {
     reviewMerchant.value = data.merchant || t('transactions.receipt')
-    reviewDate.value = data.date || new Date().toISOString().slice(0, 10)
+    reviewDate.value = data.date || todayISO()
     reviewWallet.value = form.value.wallet
     reviewItems.value = detailedItems.map(item => ({
       description: item.description || '',
